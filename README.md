@@ -2,6 +2,10 @@
 
 Press the Nano Matter user button to open one saved watchlist in your Windows default browser. A running Windows PowerShell listener translates a fixed USB serial message into a browser launch. The board receives no credentials and needs no network. Each press can open another tab.
 
+## Windows shortcuts
+
+Extract the ZIP first. Review the scripts before running them. Double-click **Test watchlist.cmd** to check your link, then **Start button.cmd** after uploading the sketch and closing Serial Monitor. Enter the port shown by Arduino IDE. Both shortcuts prompt for your URL unless you save it in watchlist.txt. The terminal commands below do the same thing.
+
 ## Test in three steps
 
 1. **Check the link.** Open your saved watchlist in Yahoo Finance, TradingView or another site. Copy its HTTPS address and confirm it returns to the right list in a fresh tab in your default browser. Some sites depend on the signed-in profile. Avoid login links, tokens and sharing links that grant access. Save the address alone in a plain text file named `watchlist.txt` beside `Watchlist.ps1`, or paste it when prompted. Git ignores this local file.
