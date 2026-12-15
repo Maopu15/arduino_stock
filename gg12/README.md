@@ -1,5 +1,7 @@
 # Thunderboard GG12 stock button
 
+[Two-piece printable enclosure for the Bambu Lab A1 mini](enclosure/README.md)
+
 For **SLTB009A / BRD2207A**, EFM32GG12B810F1024GM64. The GG12 appears as a wired USB HID keyboard. No background software, desktop shortcut, Bluetooth pairing or CMD window is needed on the Windows PC.
 
 | Button | First firmware behavior |
