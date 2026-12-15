@@ -1,0 +1,266 @@
+diff --git a/platform/samd11_vcp/main.c b/platform/samd11_vcp/main.c
+index 64085ec..b1e3cff 100644
+--- a/platform/samd11_vcp/main.c
++++ b/platform/samd11_vcp/main.c
+@@ -131,6 +131,9 @@ static uint64_t get_system_time(void)
+ }
+ 
+ //-----------------------------------------------------------------------------
++#include "stock.h"
++extern const uint8_t key_descriptor[];
++
+ void usb_cdc_send_callback(void)
+ {
+   app_send_buffer_free = true;
+@@ -157,6 +160,8 @@ void usb_cdc_recv_callback(int size)
+ //-----------------------------------------------------------------------------
+ void usb_configuration_callback(int config)
+ {
++  keyboard_reset(config != 0);
++  if (!config) return;
+   usb_cdc_recv(app_recv_buffer, sizeof(app_recv_buffer));
+   usb_hid_recv(app_request_buffer, sizeof(app_request_buffer));
+ 
+@@ -202,11 +207,10 @@ static void rx_task(void)
+ {
+   int byte;
+ 
+-  if (!app_send_buffer_free)
+-    return;
+-
+-  while (uart_read_byte(&byte))
++  while ((!app_vcp_open || app_send_buffer_free) && uart_read_byte(&byte))
+   {
++    keyboard_byte(byte);
++    if (!app_vcp_open) continue;
+     app_uart_timeout = get_system_time() + UART_WAIT_TIMEOUT;
+     app_send_buffer[app_send_buffer_ptr++] = byte;
+     app_vcp_event = true;
+@@ -255,6 +259,31 @@ void usb_hid_recv_callback(int size)
+ //-----------------------------------------------------------------------------
+ bool usb_class_handle_request(usb_request_t *request)
+ {
++  if (request->wIndex == USB_KEY_INTERFACE) {
++    const usb_hid_descriptor_t *hid = &usb_configuration_hierarchy.key_hid;
++    int len = request->wLength;
++    switch ((request->bmRequestType << 8) | request->bRequest) {
++      case 0x8106: // GET_DESCRIPTOR
++        if (request->wValue == 0x2200)
++          usb_control_send((uint8_t *)key_descriptor, LIMIT(len, hid->wDescriptorLength));
++        else if (request->wValue == 0x2100)
++          usb_control_send((uint8_t *)hid, LIMIT(len, sizeof(*hid)));
++        else return false;
++        break;
++      case 0x210a: // SET_IDLE
++        idle = request->wValue >> 8;
++        repeat_at = get_system_time() + idle * 4;
++        usb_control_send_zlp();
++        break;
++      case 0xa102: usb_control_send(&idle, LIMIT(len, 1)); break;
++      case 0xa101: // GET_REPORT
++        if (request->wValue != 0x0100) return false;
++        usb_control_send(keys, LIMIT(len, 8));
++        break;
++      default: return false;
++    }
++    return true;
++  }
+   if (usb_cdc_handle_request(request))
+     return true;
+   else if (usb_hid_handle_request(request))
+@@ -294,6 +323,7 @@ int main(void)
+   usb_init();
+   usb_cdc_init();
+   usb_hid_init();
++  usb_set_callback(USB_KEY_EP, keyboard_done);
+ 
+   app_status_timeout = STATUS_TIMEOUT;
+ 
+@@ -311,6 +341,7 @@ int main(void)
+     sys_time_task();
+     usb_task();
+     tx_task();
++    keyboard_task();
+     rx_task();
+     uart_timer_task();
+     status_timer_task();
+diff --git a/platform/samd11_vcp/stock.h b/platform/samd11_vcp/stock.h
+new file mode 100644
+index 0000000..2a1b51f
+--- /dev/null
++++ b/platform/samd11_vcp/stock.h
+@@ -0,0 +1,58 @@
++// Fixed Ctrl+Alt+F9 keyboard. No command interpreter or arbitrary text input.
++static alignas(4) uint8_t keys[8];
++static bool ready, busy, held, invalid;
++static uint8_t pos, idle;
++static uint64_t deadline, last_byte, repeat_at;
++
++static void keyboard_reset(bool configured)
++{
++  ready = configured;
++  busy = held = invalid = false;
++  pos = idle = 0;
++  memset(keys, 0, sizeof(keys));
++}
++
++static void keyboard_done(int size)
++{
++  (void)size;
++  busy = false;
++}
++
++static void keyboard_report(bool pressed)
++{
++  held = pressed;
++  keys[0] = pressed ? 0x05 : 0;
++  keys[2] = pressed ? 0x42 : 0;
++  busy = true;
++  repeat_at = get_system_time() + idle * 4;
++  usb_send(USB_KEY_EP, keys, sizeof(keys));
++}
++
++static void keyboard_task(void)
++{
++  if (!ready || busy) return;
++  if (held && get_system_time() >= deadline)
++    keyboard_report(false);
++  else if (idle && get_system_time() >= repeat_at)
++    keyboard_report(held);
++}
++
++static void keyboard_byte(int byte)
++{
++  static const char token[] = "STOCK_BUTTON\r\n";
++  uint64_t now = get_system_time();
++  if (now - last_byte > 100) {
++    pos = 0;
++    invalid = false;
++  }
++  last_byte = now;
++  if (!invalid && byte == token[pos]) pos++;
++  else invalid = true;
++  if (byte != '\n') return;
++  if (ready && !invalid && pos == sizeof(token)-1 && !busy && !held) {
++    deadline = now + 40;
++    keyboard_report(true);
++  }
++  pos = 0;
++  invalid = false;
++}
+diff --git a/platform/samd11_vcp/usb.c b/platform/samd11_vcp/usb.c
+index b201997..93ba5f5 100644
+--- a/platform/samd11_vcp/usb.c
++++ b/platform/samd11_vcp/usb.c
+@@ -345,6 +345,7 @@ void usb_task(void)
+ 
+   if (USB->DEVICE.INTFLAG.bit.EORST)
+   {
++    usb_configuration_callback(0);
+     USB->DEVICE.INTFLAG.reg = USB_DEVICE_INTFLAG_EORST;
+     USB->DEVICE.DADD.reg = USB_DEVICE_DADD_ADDEN;
+ 
+diff --git a/platform/samd11_vcp/usb_descriptors.c b/platform/samd11_vcp/usb_descriptors.c
+index 0c7c7f9..6a88a47 100644
+--- a/platform/samd11_vcp/usb_descriptors.c
++++ b/platform/samd11_vcp/usb_descriptors.c
+@@ -51,6 +51,13 @@ const alignas(4) usb_device_descriptor_t usb_device_descriptor =
+   .bNumConfigurations = 1,
+ };
+ 
++const alignas(4) uint8_t key_descriptor[] = {
++  0x05,1, 0x09,6, 0xa1,1, 0x05,7, 0x19,0xe0, 0x29,0xe7,
++  0x15,0, 0x25,1, 0x75,1, 0x95,8, 0x81,2, // modifiers
++  0x95,1, 0x75,8, 0x81,1, // reserved
++  0x95,6, 0x75,8, 0x15,0, 0x25,101, 0x19,0, 0x29,101, 0x81,0, 0xc0
++};
++
+ const alignas(4) usb_configuration_hierarchy_t usb_configuration_hierarchy =
+ {
+   .configuration =
+@@ -58,7 +65,7 @@ const alignas(4) usb_configuration_hierarchy_t usb_configuration_hierarchy =
+     .bLength             = sizeof(usb_configuration_descriptor_t),
+     .bDescriptorType     = USB_CONFIGURATION_DESCRIPTOR,
+     .wTotalLength        = sizeof(usb_configuration_hierarchy_t),
+-    .bNumInterfaces      = 3,
++    .bNumInterfaces      = 4,
+     .bConfigurationValue = 1,
+     .iConfiguration      = 0,
+     .bmAttributes        = 0x80,
+@@ -210,6 +217,39 @@ const alignas(4) usb_configuration_hierarchy_t usb_configuration_hierarchy =
+     .wMaxPacketSize      = 64,
+     .bInterval           = 0,
+   },
++  .key_interface =
++  {
++    .bLength             = sizeof(usb_interface_descriptor_t),
++    .bDescriptorType     = USB_INTERFACE_DESCRIPTOR,
++    .bInterfaceNumber    = USB_KEY_INTERFACE,
++    .bAlternateSetting   = 0,
++    .bNumEndpoints       = 1,
++    .bInterfaceClass     = USB_HID_DEVICE_CLASS,
++    .bInterfaceSubClass  = 0,
++    .bInterfaceProtocol  = 0,
++    .iInterface          = 0,
++  },
++
++  .key_hid =
++  {
++    .bLength             = sizeof(usb_hid_descriptor_t),
++    .bDescriptorType     = USB_HID_DESCRIPTOR,
++    .bcdHID              = 0x0111,
++    .bCountryCode        = 0,
++    .bNumDescriptors     = 1,
++    .bDescriptorType1    = USB_HID_REPORT_DESCRIPTOR,
++    .wDescriptorLength   = sizeof(key_descriptor),
++  },
++
++  .key_in =
++  {
++    .bLength             = sizeof(usb_endpoint_descriptor_t),
++    .bDescriptorType     = USB_ENDPOINT_DESCRIPTOR,
++    .bEndpointAddress    = USB_IN_ENDPOINT | USB_KEY_EP,
++    .bmAttributes        = USB_INTERRUPT_ENDPOINT,
++    .wMaxPacketSize      = 8,
++    .bInterval           = 5,
++  },
+ };
+ 
+ const alignas(4) uint8_t usb_hid_report_descriptor[28] =
+diff --git a/platform/samd11_vcp/usb_descriptors.h b/platform/samd11_vcp/usb_descriptors.h
+index cc9b05b..cf5205c 100644
+--- a/platform/samd11_vcp/usb_descriptors.h
++++ b/platform/samd11_vcp/usb_descriptors.h
+@@ -54,6 +54,8 @@ enum
+   USB_CDC_EP_COMM = 3,
+   USB_CDC_EP_SEND = 4,
+   USB_CDC_EP_RECV = 5,
++  USB_KEY_EP = 6,
++  USB_KEY_INTERFACE = 3,
+ };
+ 
+ /*- Types -------------------------------------------------------------------*/
+@@ -74,6 +76,9 @@ typedef struct PACK
+   usb_interface_descriptor_t                       interface_data;
+   usb_endpoint_descriptor_t                        ep_in;
+   usb_endpoint_descriptor_t                        ep_out;
++  usb_interface_descriptor_t key_interface;
++  usb_hid_descriptor_t key_hid;
++  usb_endpoint_descriptor_t key_in;
+ } usb_configuration_hierarchy_t;
+ 
+ //-----------------------------------------------------------------------------
+diff --git a/platform/samd11_vcp/usb_std.c b/platform/samd11_vcp/usb_std.c
+index 8e3d809..19e0dd6 100644
+--- a/platform/samd11_vcp/usb_std.c
++++ b/platform/samd11_vcp/usb_std.c
+@@ -155,8 +155,8 @@ bool usb_handle_standard_request(usb_request_t *request)
+           desc = (usb_descriptor_header_t *)((uint8_t *)desc + desc->bLength);
+         }
+ 
+-        usb_configuration_callback(usb_config);
+       }
++      usb_configuration_callback(usb_config);
+     } break;
+ 
+     case USB_CMD(IN, DEVICE, STANDARD, GET_CONFIGURATION):

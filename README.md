@@ -1,6 +1,14 @@
 # Arduino stock button
 
-Open a saved watchlist in the Windows default browser with the Nano Matter user button. Pick one sketch. Both can be flashed from a separate development computer so the Windows PC needs no Arduino tools.
+Open a saved watchlist in the Windows default browser with the Nano Matter user button.
+
+## Wired USB HID (experimental)
+
+The USB-C data pins connect to an onboard SAMD11. The [USB bridge project](bridge/README.md) adds a USB keyboard interface to Arduino Free-DAP. Use it with StockButton.ino on the MGM240S. This requires a separate programmer for initial bridge development. The keyboard build and simulation passed. Physical USB enumeration, uploads and browser launches remain unverified.
+
+The Windows PC only needs a desktop shortcut. Follow steps 1 and 2 below to set it up. Skip Bluetooth pairing and the listener for wired HID.
+
+## Alternatives with the factory bridge
 
 | Sketch | USB cable | Windows setup |
 |---|---|---|
@@ -9,7 +17,7 @@ Open a saved watchlist in the Windows default browser with the Nano Matter user 
 
 The Nano Matter USB connector exposes a board controller for programming and serial communication. The sketch cannot type directly as a USB keyboard through this connector. For wired keyboard input without a listener, use a native USB HID board such as an Arduino Micro.
 
-## Bluetooth keyboard (recommended for no installation)
+## Bluetooth keyboard
 
 1. On the Windows desktop, right-click and select **New > Shortcut**. In the location field enter `explorer.exe "https://finance.yahoo.com/portfolios/"`, replacing the example URL with your saved watchlist address. Name it **Stocks**. Double-click to verify the correct list opens in your default browser. Use a normal HTTPS link without access tokens. Keep this shortcut on the desktop.
 2. Open **Stocks > Properties > Shortcut**. In **Shortcut key** press **Ctrl+Alt+F9**, apply and close. Test this combination on your regular keyboard before flashing. If another program intercepts it, resolve that conflict first. Windows Explorer must be running and the desktop session unlocked.
