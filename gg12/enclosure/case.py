@@ -65,20 +65,28 @@ def cover():
     for i,(x,y) in enumerate(BUTTONS):
         # U slot with a rounded free end and circular relief at each root.
         end=y-5.3
-        outer=block(x,(end+15)/2,H-.2,9.0,15-end,ROOF+.4,3.8)
-        inner=block(x,(end+17)/2,H-.4,7.0,17-end-2,ROOF+.8,2.8)
-        # Inner spans end+1 to 16. Open the root to leave a continuous hinge.
-        slot=outer.cut(inner).intersect(block(x,0,H-.5,14,30,3).translate((0,-4,0)))
+        # Longer PLA spring reduces strain for the same switch travel.
+        root=y+23.5
+        span=root-end+5
+        outer=block(x,end+span/2,H-.2,9.0,span,ROOF+.4,3.8)
+        inner=block(x,end+span/2+1,H-.4,7.0,span,ROOF+.8,2.8)
+        slot=outer.cut(inner).intersect(block(x,root-20,H-.5,14,40,3))
         c=c.cut(slot)
         for sign in (-1,1):
-            c=c.cut(cq.Workplane('XY').circle(.85).extrude(3).translate((x+4.0*sign,11,H-.3)))
+            c=c.cut(cq.Workplane('XY').circle(.95).extrude(3).translate((x+4.0*sign,root,H-.3)))
         height=SPACE-SWITCH-GAP
         c=c.union(block(x,y,H-height,3.2,2.4,height+.15,1.0))
-        # Recessed text lines and launch arrow, both bridge across short spans.
-        marks=[(-1.7,t,1.7 if t>=0 else .45,t) for t in (1.55,0,-1.55)] if i==0 else [
-            (-1.6,-1.6,1.6,1.6),(-1.1,1.6,1.6,1.6),(1.6,1.6,1.6,-1.1)]
+        # Upright from the debug end. Recesses span two 0.20 mm print layers.
+        if i==0:
+            marks=[(-2,2,2,2),(0,2,0,-2)]
+            width=1.0
+        else:
+            marks=[(-2.4,2,-2.4,-2),(-.8,2,-.8,-2),(-2.4,0,-.8,0),
+                   (.8,2,.8,-1.45),(2.4,2,2.4,-1.45),
+                   (.8,-1.45,1.35,-2),(1.35,-2,1.85,-2),(1.85,-2,2.4,-1.45)]
+            width=.8
         for a,b,d,e in marks:
-            c=c.cut(line(x+a,y+b,x+d,y+e,.85,H+ROOF-.4,.65))
+            c=c.cut(line(x+a,y+b,x+d,y+e,width,H+ROOF-.4,.65))
     return c
 
 def three_mf(meshes):
