@@ -6,7 +6,9 @@ Open a saved watchlist in the Windows default browser with the Nano Matter user 
 
 The USB-C data pins connect to an onboard SAMD11. The [USB bridge project](bridge/README.md) adds a USB keyboard interface to Arduino Free-DAP. Use it with StockButton.ino on the MGM240S. This requires a separate programmer for initial bridge development. The keyboard build and simulation passed. Physical USB enumeration, uploads and browser launches remain unverified.
 
-The Windows PC only needs a desktop shortcut. Follow steps 1 and 2 below to set it up. Skip Bluetooth pairing and the listener for wired HID.
+The wired build presses Win+R, types [Tesla on Portfolio.hu](https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla) and presses Enter. No shortcut, listener or CMD is needed. Match the build to the active Windows keyboard layout (US or Hungarian QWERTZ) and turn Caps Lock off. Bluetooth and serial below are separate alternatives.
+
+Arduino Keyboard 1.0.7 requires HID.h, which the Silicon Labs 5.0.0 core lacks. The USB data pins connect to the SAMD11, so installing the library on the main processor cannot add this functionality.
 
 ## Alternatives with the factory bridge
 

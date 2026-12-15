@@ -86,11 +86,17 @@ index 64085ec..b1e3cff 100644
      status_timer_task();
 diff --git a/platform/samd11_vcp/stock.h b/platform/samd11_vcp/stock.h
 new file mode 100644
-index 0000000..2a1b51f
+index 0000000..1000a72
 --- /dev/null
 +++ b/platform/samd11_vcp/stock.h
-@@ -0,0 +1,58 @@
-+// Fixed Ctrl+Alt+F9 keyboard. No command interpreter or arbitrary text input.
+@@ -0,0 +1,95 @@
++// Only the onboard sketch's exact button token can start this fixed URL.
++#ifndef HUNGARIAN_LAYOUT
++#define HUNGARIAN_LAYOUT 0
++#endif
++static const char url[] = "https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla";
++static unsigned step;
++static bool running;
 +static alignas(4) uint8_t keys[8];
 +static bool ready, busy, held, invalid;
 +static uint8_t pos, idle;
@@ -99,6 +105,8 @@ index 0000000..2a1b51f
 +static void keyboard_reset(bool configured)
 +{
 +  ready = configured;
++  running = false;
++  step = 0;
 +  busy = held = invalid = false;
 +  pos = idle = 0;
 +  memset(keys, 0, sizeof(keys));
@@ -110,23 +118,51 @@ index 0000000..2a1b51f
 +  busy = false;
 +}
 +
-+static void keyboard_report(bool pressed)
++static void transmit(void)
 +{
-+  held = pressed;
-+  keys[0] = pressed ? 0x05 : 0;
-+  keys[2] = pressed ? 0x42 : 0;
 +  busy = true;
 +  repeat_at = get_system_time() + idle * 4;
 +  usb_send(USB_KEY_EP, keys, sizeof(keys));
 +}
 +
++// Step zero opens Windows Run, then one key per character and finally Enter.
++static void key_down(void)
++{
++  uint8_t mod = 0, code = 0;
++  if (step == 0) { mod = 8; code = 0x15; }
++  else if (step == sizeof(url)) code = 0x28;
++  else {
++    char c = url[step-1];
++    if (c >= 'A' && c <= 'Z') { mod = 2; c += 'a' - 'A'; }
++    if (c >= 'a' && c <= 'z') {
++      if (HUNGARIAN_LAYOUT && c == 'y') c = 'z';
++      code = 4 + c - 'a';
++    } else if (c == '.') code = 0x37;
++    else if (c == ':') { mod = 2; code = HUNGARIAN_LAYOUT ? 0x37 : 0x33; }
++    else if (c == '/') {
++      mod = HUNGARIAN_LAYOUT ? 2 : 0;
++      code = HUNGARIAN_LAYOUT ? 0x23 : 0x38;
++    } else { running = false; return; }
++  }
++  keys[0] = mod;
++  keys[2] = code;
++  held = true;
++  deadline = get_system_time() + (step == 0 ? 50 : 15);
++  transmit();
++}
++
 +static void keyboard_task(void)
 +{
 +  if (!ready || busy) return;
-+  if (held && get_system_time() >= deadline)
-+    keyboard_report(false);
-+  else if (idle && get_system_time() >= repeat_at)
-+    keyboard_report(held);
++  uint64_t now = get_system_time();
++  if (running && now >= deadline) {
++    if (!held) { key_down(); return; }
++    memset(keys, 0, sizeof(keys));
++    held = false;
++    deadline = now + (step == 0 ? 900 : 15);
++    if (++step > sizeof(url)) running = false;
++    transmit();
++  } else if (idle && now >= repeat_at) transmit();
 +}
 +
 +static void keyboard_byte(int byte)
@@ -141,9 +177,10 @@ index 0000000..2a1b51f
 +  if (!invalid && byte == token[pos]) pos++;
 +  else invalid = true;
 +  if (byte != '\n') return;
-+  if (ready && !invalid && pos == sizeof(token)-1 && !busy && !held) {
-+    deadline = now + 40;
-+    keyboard_report(true);
++  if (ready && !invalid && pos == sizeof(token)-1 && !busy && !running) {
++    step = 0;
++    running = true;
++    key_down();
 +  }
 +  pos = 0;
 +  invalid = false;

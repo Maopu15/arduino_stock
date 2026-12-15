@@ -11,6 +11,11 @@ git fetch --depth 1 https://github.com/arduino/Free-DAP.git 23e96c7ad4e10b0b59ce
 git checkout -q --detach FETCH_HEAD
 git apply "$here/keyboard.patch"
 cd platform/samd11_vcp
-cc -std=c11 -I. "$here/test.c" -o ../../../../test-keyboard
+case "${LAYOUT:-us}" in
+  us) hu=0 ;;
+  hu) hu=1 ;;
+  *) echo 'Use LAYOUT=us or LAYOUT=hu' >&2; exit 1 ;;
+esac
+cc -DHUNGARIAN_LAYOUT=$hu -std=c11 -I. "$here/test.c" -o ../../../../test-keyboard
 ../../../../test-keyboard
-make -C make
+make -C make CC="arm-none-eabi-gcc -DHUNGARIAN_LAYOUT=$hu"

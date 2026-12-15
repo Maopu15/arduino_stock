@@ -6,11 +6,27 @@
 enum { USB_KEY_EP=6 };
 static uint64_t now;
 static int reports;
+static const char expected[]="https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla";
 static uint64_t get_system_time(void) {return now;}
 static void usb_send(int ep,uint8_t *data,int size) {
-  uint8_t expected[8]={0};
-  if (!(reports%2)) { expected[0]=5; expected[2]=0x42; }
-  assert(ep==6 && size==8 && !memcmp(data,expected,8));
+  assert(ep==6 && size==8);
+  unsigned i=(reports/2)%(sizeof(expected)+1);
+  uint8_t m=data[0], k=data[2];
+  assert(!data[1] && !memcmp(data+3,(uint8_t[5]){0},5));
+  if (reports%2) assert(!m && !k);
+  else if(i==0) assert(m==8 && k==0x15);
+  else if(i==sizeof(expected)) assert(!m && k==0x28);
+  else {
+    assert(m==0 || m==2);
+    char c=0;
+    if(k>=4 && k<=29) {
+      c=(m?'A':'a')+k-4;
+      if(HUNGARIAN_LAYOUT && c=='z') c='y';
+    } else if(k==0x37 && !m) c='.';
+    else if(k==(HUNGARIAN_LAYOUT?0x37:0x33) && m) c=':';
+    else if(k==(HUNGARIAN_LAYOUT?0x23:0x38) && m==(HUNGARIAN_LAYOUT?2:0)) c='/';
+    assert(c==expected[i-1]);
+  }
   ++reports;
 }
 #include "stock.h"
@@ -24,22 +40,14 @@ int main(void) {
   now=150;
   feed("BUTTON\r\n");
   assert(reports==0);
-  feed(event);
-  assert(reports==1);
-  keyboard_done(0);
-  now+=39;
-  keyboard_task();
-  assert(reports==1);
-  now++;
-  keyboard_task();
-  assert(reports==2);
-  keyboard_done(0);
-  now+=3000;
-  keyboard_task();
-  assert(reports==2);
-  feed(event);
-  keyboard_done(0);
-  now+=50;
-  keyboard_task();
-  assert(reports==4);
+  for(int n=1;n<=2;n++) {
+    feed(event);
+    for(int ms=0;ms<4000;ms++,now++){
+      if (ms==400) feed(event);
+      if (busy) keyboard_done(0);
+      keyboard_task();
+      if(ms==800) assert(reports==(n-1)*2*(sizeof(expected)+1)+2);
+    }
+    assert(!running && !held && reports==n*2*(sizeof(expected)+1));
+  }
 }
