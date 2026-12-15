@@ -1,5 +1,11 @@
 # Arduino stock button
 
+## Thunderboard GG12
+
+[GG12 firmware, HEX downloads and bench test](gg12/README.md) for SLTB009A. Use BTN1 to check the URL in Notepad before trying BTN0.
+
+## Nano Matter
+
 Open a saved watchlist in the Windows default browser with the Nano Matter user button.
 
 ## Wired USB HID (experimental)

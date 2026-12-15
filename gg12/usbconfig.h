@@ -1,0 +1,7 @@
+#pragma once
+#define USB_DEVICE
+#define NUM_EP_USED 1
+#define NUM_APP_TIMERS 0
+#define USB_CLKSRC_USHFRCO
+#define USB_VBUS_SWITCH_NOT_PRESENT
+#define USB_PWRSAVE_MODE 0
