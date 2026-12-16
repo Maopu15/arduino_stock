@@ -4,13 +4,13 @@
 #include <string.h>
 
 static bool hu, pressed;
-static unsigned count, pending;
+static unsigned count, pending, poll_ms;
 static char typed[256];
 
 static bool capture(uint8_t mod, uint8_t key)
 {
     assert(!pending);
-    pending = 5;
+    pending = poll_ms;
     if (!key) {
         assert(pressed && !mod);
         pressed = false;
@@ -34,7 +34,7 @@ static bool capture(uint8_t mod, uint8_t key)
 static void run(Button *b, unsigned input, int ms)
 {
     while (ms--) {
-        if (pending && !--pending) finish(b, capture, true);
+        if (pending && !--pending) finish(b, true);
         tick(b, input, hu, capture);
     }
 }
@@ -47,8 +47,9 @@ static bool reject(uint8_t mod, uint8_t key)
 
 int main(void)
 {
-    for (int layout = 0; layout < 2; ++layout) {
-        hu = layout;
+    for (int i = 0; i < 6; ++i) {
+        hu = i % 2;
+        poll_ms = i < 2 ? 8 : i < 4 ? 1 : 16;
         Button b = {0};
         count = 0;
         run(&b, 1, 2000);
@@ -62,11 +63,11 @@ int main(void)
         assert(!pressed && !pending && !strcmp(typed, "wwwttt"));
         count = 0;
         run(&b, 0, 100);
-        run(&b, 2, 100);
-        run(&b, 0, 100);
-        run(&b, 1, 1200);
+        run(&b, 2, 50);
+        run(&b, 0, 50);
+        run(&b, 1, 2000);
         assert(!pressed && !pending && !strcmp(typed,"https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla"));
-        puts(hu ? "HU passed" : "US passed");
+        printf("%s passed at %u ms\n", hu ? "HU" : "US", poll_ms);
     }
     for (unsigned phase = PRESS; phase <= RELEASE; phase++) {
         Button b = {.phase=phase};
@@ -74,15 +75,18 @@ int main(void)
         assert(b.phase==phase);
         run(&b, 0, 1);
         assert(b.phase==FAILED);
-        finish(&b, capture, true);
+        assert(b.fault == (phase == PRESS ? PRESS_TIMEOUT : RELEASE_TIMEOUT));
+        finish(&b, true);
         run(&b, 2, 2000);
         assert(b.phase==FAILED && !pending);
     }
     Button b = {.phase=PRESS};
-    finish(&b, reject, true);
-    assert(b.phase==FAILED);
-    b.phase=PRESS;
-    finish(&b, capture, false);
-    assert(b.phase==FAILED && !pending);
+    finish(&b, true);
+    assert(b.phase == RELEASE_DUE && !pending);
+    tick(&b, 0, false, reject);
+    assert(b.phase == FAILED && b.fault == REJECTED);
+    b = (Button){.phase=PRESS};
+    finish(&b, false);
+    assert(b.phase == FAILED && b.fault == BAD_TRANSFER && !pending);
     puts("Lost completion, failed transfer and rejected key release passed");
 }

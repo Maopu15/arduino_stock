@@ -5,28 +5,35 @@
 
 // Diagnostic build: printable text only, never Run or Enter.
 static const char url[] = "https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla";
-enum { IDLE, PRESS, RELEASE, FAILED };
-enum { LIMIT_MS = 120, GAP_MS = 10 };
+enum { IDLE, PRESS, RELEASE, RELEASE_DUE, FAILED };
+enum { NO_FAULT, PRESS_TIMEOUT, RELEASE_TIMEOUT, REJECTED, BAD_TRANSFER, BAD_CHAR };
+enum { LIMIT_MS = 120, GAP_MS = 2 };
 typedef struct {
-    unsigned sample, stable, phase, age, gap;
+    unsigned sample, stable, phase, age, gap, fault;
     bool armed;
     const char *next;
 } Button;
 typedef bool (*Submit)(uint8_t mod, uint8_t key);
 
+static void fail(Button *b, unsigned fault)
+{
+    b->fault = fault;
+    b->phase = FAILED;
+}
+
 static void submit(Button *b, Submit send, uint8_t mod, uint8_t key)
 {
     b->phase = key ? PRESS : RELEASE;
     b->age = 0;
-    if (!send(mod, key)) b->phase = FAILED;
+    if (!send(mod, key)) fail(b, REJECTED);
 }
 
-// Called from USB transfer completion, independently of the button timer.
-static void finish(Button *b, Submit send, bool ok)
+// The timer owns all writes. Never re-arm the endpoint from its own IRQ.
+static void finish(Button *b, bool ok)
 {
-    if (b->phase == IDLE || b->phase == FAILED) return;
-    if (!ok) b->phase = FAILED;
-    else if (b->phase == PRESS) submit(b, send, 0, 0);
+    if (b->phase != PRESS && b->phase != RELEASE) return;
+    if (!ok) fail(b, BAD_TRANSFER);
+    else if (b->phase == PRESS) b->phase = RELEASE_DUE;
     else {
         b->phase = IDLE;
         b->gap = GAP_MS;
@@ -48,8 +55,13 @@ static void tick(Button *b, unsigned buttons, bool hu, Submit send)
             b->armed = false;
         }
     }
+    if (b->phase == RELEASE_DUE) {
+        submit(b, send, 0, 0);
+        return;
+    }
     if (b->phase != IDLE) {
-        if (++b->age >= LIMIT_MS) b->phase = FAILED;
+        if (++b->age >= LIMIT_MS)
+            fail(b, b->phase == PRESS ? PRESS_TIMEOUT : RELEASE_TIMEOUT);
         return;
     }
     if (b->gap && --b->gap) return;
@@ -64,6 +76,6 @@ static void tick(Button *b, unsigned buttons, bool hu, Submit send)
     } else if (c == '.') key = 0x37;
     else if (c == ':') { mod = 2; key = hu ? 0x37 : 0x33; }
     else if (c == '/') { mod = hu ? 2 : 0; key = hu ? 0x23 : 0x38; }
-    else { b->phase = FAILED; return; }
+    else { fail(b, BAD_CHAR); return; }
     submit(b, send, mod, key);
 }

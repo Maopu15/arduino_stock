@@ -1,6 +1,7 @@
 #include "em_chip.h"
 #include "em_cmu.h"
 #include "em_gpio.h"
+#include "em_emu.h"
 #include "em_usb.h"
 #include "button.h"
 
@@ -16,7 +17,7 @@
 static const USB_DeviceDescriptor_TypeDef device ALIGNED = {
     .bLength = 18, .bDescriptorType = 1, .bcdUSB = 0x0200,
     .bMaxPacketSize0 = 64, .idVendor = 0xcafe, .idProduct = 0x4712,
-    .bcdDevice = 0x0100, .iProduct = 1, .bNumConfigurations = 1
+    .bcdDevice = 0x0101, .iProduct = 1, .bNumConfigurations = 1
 };
 static const uint8_t report_descriptor[] ALIGNED = {
     0x05,1, 0x09,6, 0xa1,1, 0x05,7, 0x19,0xe0, 0x29,0xe7,
@@ -28,7 +29,7 @@ static const uint8_t config[] ALIGNED = {
     9,2,34,0,1,1,0,0x80,50,
     9,4,0,0,1,3,0,0,0,
     9,0x21,0x11,1,0,1,0x22,sizeof(report_descriptor),0,
-    7,5,EP,3,8,0,5
+    7,5,EP,3,USB_FS_INTR_EP_MAXSIZE,0,8 // 64-byte endpoint, 8-byte reports, 8 ms polls
 };
 STATIC_CONST_STRING_DESC_LANGID(lang, 4, 9);
 STATIC_CONST_STRING_DESC(product,'G','G','1','2',' ','S','t','o','c','k',' ','B','u','t','t','o','n');
@@ -55,7 +56,7 @@ static bool send_key(uint8_t mod, uint8_t key)
 static int completed(USB_Status_TypeDef status, uint32_t sent, uint32_t left)
 {
     if (!locked && USBD_GetUsbState() == USBD_STATE_CONFIGURED)
-        finish(&button, send_key, status == USB_STATUS_OK && sent == 8 && left == 0);
+        finish(&button, status == USB_STATUS_OK && sent == 8 && left == 0);
     return USB_STATUS_OK;
 }
 
@@ -74,8 +75,14 @@ void SysTick_Handler(void)
         submit(&button, send_key, 0, 0);
     if (button.phase == FAILED) {
         locked = true;
+        // LED0 is active low. Latch the fault until power is removed.
+        switch (button.fault) {
+        case PRESS_TIMEOUT:   GPIO_PinOutClear(gpioPortA, 12); break; // red
+        case RELEASE_TIMEOUT: GPIO_PortOutClear(gpioPortA, (1u<<12) | (1u<<14)); break; // purple
+        case REJECTED:        GPIO_PinOutClear(gpioPortA, 14); break; // blue
+        default:              GPIO_PortOutClear(gpioPortA, (1u<<12) | (1u<<13)); break; // yellow
+        }
         USBD_Disconnect();
-        GPIO_PinOutClear(gpioPortA, 12); // Red LED0: reconnect required
     }
 }
 
@@ -83,6 +90,7 @@ static void state_change(USBD_State_TypeDef old, USBD_State_TypeDef next)
 {
     (void)old;
     button = (Button){0};
+    memset(packet, 0, sizeof packet);
     release_needed = true;
     if (next == USBD_STATE_DEFAULT) idle_rate = 0;
 }
@@ -129,12 +137,26 @@ static const USBD_Init_TypeDef init = {
 int main(void)
 {
     CHIP_Init();
+    // SLTB009A keyboard example and BRD2207A board settings. USB itself
+    // stays on the recovered 48 MHz USHFRCO, separate from the CPU.
+    EMU->R5VOUTLEVEL = 10U << _EMU_R5VOUTLEVEL_OUTLEVEL_SHIFT;
+    EMU_DCDCInit_TypeDef dcdc = EMU_DCDCINIT_DEFAULT;
+    EMU_DCDCInit(&dcdc);
+    CMU_HFXOInit_TypeDef hfxo = CMU_HFXOINIT_DEFAULT;
+    hfxo.ctuneSteadyState = 132;
+    CMU_HFXOInit(&hfxo);
+    CMU_ClockSelectSet(cmuClock_HF, cmuSelect_HFXO);
     CMU_ClockEnable(cmuClock_GPIO, true);
     GPIO_PinModeSet(gpioPortD, 5, gpioModeInputPull, 1);
     GPIO_PinModeSet(gpioPortD, 8, gpioModeInputPull, 1);
     GPIO_PinModeSet(gpioPortA, 12, gpioModePushPull, 1);
-    if (USBD_Init(&init) != USB_STATUS_OK) for (;;) {}
+    GPIO_PinModeSet(gpioPortA, 13, gpioModePushPull, 1);
+    GPIO_PinModeSet(gpioPortA, 14, gpioModePushPull, 1);
+    if (USBD_Init(&init) != USB_STATUS_OK) {
+        GPIO_PortOutClear(gpioPortA, 7u << 12); // white
+        for (;;) {}
+    }
     SysTick_Config(SystemCoreClockGet() / 1000);
     NVIC_SetPriority(SysTick_IRQn, NVIC_GetPriority(USB_IRQn));
-    for (;;) __WFI();
+    for (;;) {} // Stay in EM0 during this diagnostic.
 }
