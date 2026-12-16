@@ -4,7 +4,7 @@
 #include <string.h>
 
 static bool hu, pressed;
-static unsigned count, attempts;
+static unsigned count, attempts, now, last, last_key;
 static char typed[256];
 
 static bool capture(uint8_t mod, uint8_t key)
@@ -12,10 +12,18 @@ static bool capture(uint8_t mod, uint8_t key)
     if (++attempts % 5 == 0) return false; // Endpoint still busy.
     if (!key) {
         assert(pressed && !mod);
+        assert(now - last >= 40);
+        last = now;
         pressed = false;
         return true;
     }
     assert(!pressed);
+    if (count) {
+        unsigned gap = last_key == 0x15 && typed[count-1] == '[' ? 1700 : key == 0x28 ? 350 : 35;
+        assert(now - last >= gap);
+    }
+    last = now;
+    last_key = key;
     pressed = true;
     char c = 0;
     if (mod == 8 && key == 0x15) c = '[';
@@ -34,7 +42,7 @@ static bool capture(uint8_t mod, uint8_t key)
 
 static void run(Button *b, unsigned input, int ms)
 {
-    while (ms--) tick(b, input, hu, capture);
+    while (ms--) { ++now; tick(b, input, hu, capture); }
 }
 
 int main(void)
@@ -50,19 +58,19 @@ int main(void)
         run(&b, 1, 8);
         run(&b, 0, 9);
         assert(!count);
-        run(&b, 1, 5000);
+        run(&b, 2, 8500);
         const char launch[] = "[https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla]";
         assert(!pressed && !strcmp(typed, launch));
         count = 0;
         run(&b, 0, 80);
-        run(&b, 2, 100);
+        run(&b, 1, 100);
         run(&b, 0, 100);
-        run(&b, 1, 3000); // Ignore a new press while typing.
+        run(&b, 2, 5500); // Ignore a new press while typing.
         assert(!pressed && !strcmp(typed, "https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla"));
         count = 0;
         run(&b, 0, 100);
-        run(&b, 1, 50);
-        run(&b, 0, 4000);
+        run(&b, 2, 50);
+        run(&b, 0, 8000);
         assert(!pressed && !strcmp(typed, launch));
         puts(hu ? "HU passed" : "US passed");
     }

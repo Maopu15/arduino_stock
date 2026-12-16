@@ -4,6 +4,9 @@
 
 // One call per USB frame (1 ms). Only accept a fresh press after a stable release.
 static const char url[] = "https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla";
+// MCU USB facing away. PD8 (BTN1, left) launches, PD5 (BTN0, right) previews.
+enum { PREVIEW = 1, LAUNCH = 2, RUN_WAIT = 1700, ENTER_WAIT = 350,
+       KEY_HOLD = 40, KEY_GAP = 35, CHORD_HOLD = 90 };
 typedef struct {
     unsigned sample, stable_ms, step, wait;
     bool armed, running, down, preview;
@@ -21,7 +24,7 @@ static void tick(Button *b, unsigned buttons, bool hu, SendKey send)
         if (!buttons) b->armed = true;
         else {
             if (b->armed && !b->running && buttons != 3) {
-                b->preview = buttons == 2;
+                b->preview = buttons == PREVIEW;
                 b->step = b->preview ? 1 : 0;
                 b->running = true;
             }
@@ -34,11 +37,12 @@ static void tick(Button *b, unsigned buttons, bool hu, SendKey send)
     if (b->down) {
         if (!send(0, 0)) return;
         b->down = false;
-        b->wait = b->step == 0 ? 900 : 15;
+        b->wait = b->step == 0 ? RUN_WAIT : KEY_GAP;
         if (++b->step > sizeof(url) || (b->preview && b->step == sizeof(url))) {
             b->running = false;
             b->wait = 0;
         }
+        if (b->running && b->step == sizeof(url)) b->wait = ENTER_WAIT;
         return;
     }
     uint8_t mod = 0, key = 0;
@@ -57,6 +61,6 @@ static void tick(Button *b, unsigned buttons, bool hu, SendKey send)
     }
     if (send(mod, key)) {
         b->down = true;
-        b->wait = b->step == 0 ? 50 : 15;
+        b->wait = b->step == 0 ? CHORD_HOLD : KEY_HOLD;
     }
 }

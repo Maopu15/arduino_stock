@@ -58,10 +58,13 @@ static void frame(uint16_t number)
         release_needed = !send_key(0, 0);
         return;
     }
+    // Count timing gaps from completion of the previous IN transfer.
+    // Avoid squeezing the release interval if the host misses a poll.
+    if (USBD_EpIsBusy(EP)) return;
     unsigned pins = GPIO_PortInGet(gpioPortD);
     unsigned buttons = ((pins & (1u<<5)) ? 0 : 1) | ((pins & (1u<<8)) ? 0 : 2);
     tick(&button, buttons, HUNGARIAN, send_key);
-    if (idle_rate && ++elapsed >= 4u*idle_rate) send_key(packet[0], packet[2]);
+    if (idle_rate && ++elapsed >= 4u*idle_rate && !button.running) send_key(packet[0], packet[2]);
 }
 
 static void state_change(USBD_State_TypeDef old, USBD_State_TypeDef next)
