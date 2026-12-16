@@ -5,7 +5,7 @@
 
 // MCU USB at the top. BTN0 is right (HU), BTN1 is left (T).
 static const char mnb_url[] = "https://www.mnb.hu/arfolyamok";
-static const char us30_url[] = "https://www.portfolio.hu/arfolyam/BUS30/US30";
+static const char nas100_url[] = "https://terminal.portfolio.hu/tozsde-arfolyamok/nas100";
 enum { IDLE, PRESS, RELEASE, RELEASE_DUE, FAILED };
 enum { NO_FAULT, PRESS_TIMEOUT, RELEASE_TIMEOUT, REJECTED, BAD_TRANSFER, BAD_CHAR };
 enum { LIMIT_MS = 120, GAP_MS = 2, RUN_WAIT_MS = 1000, ENTER_WAIT_MS = 100 };
@@ -49,7 +49,7 @@ static void tick(Button *b, unsigned buttons, bool hu, Submit send)
         if (!buttons) b->armed = true;
         else {
             if (b->armed && b->phase == IDLE && !b->next && buttons != 3) {
-                b->next = buttons == 1 ? mnb_url : us30_url;
+                b->next = buttons == 1 ? mnb_url : nas100_url;
                 b->run_due = true;
             }
             b->armed = false;
@@ -87,6 +87,7 @@ static void tick(Button *b, unsigned buttons, bool hu, Submit send)
         key = 4 + c - 'a';
     } else if (c >= '1' && c <= '9') key = 0x1e + (c - '1');
     else if (c == '0') key = hu ? 0x35 : 0x27; // HU zero is left of 1
+    else if (c == '-') key = hu ? 0x38 : 0x2d; // Hungarian minus is right of period
     else if (c == '.') key = 0x37;
     else if (c == ':') { mod = 2; key = hu ? 0x37 : 0x33; }
     else if (c == '/') { mod = hu ? 2 : 0; key = hu ? 0x23 : 0x38; }

@@ -24,11 +24,13 @@ static bool capture(uint8_t mod, uint8_t key)
     else if (key == 0x28 && !mod) {
         assert(now - released >= ENTER_WAIT_MS - 1);
         c = '\n';
-    } else if (key == 0x20 && !mod) c = '3';
+    } else if (key >= 0x1e && key <= 0x26 && !mod) c = '1' + (key - 0x1e);
+    else if (key == (hu ? 0x38 : 0x2d) && !mod) c = '-';
     else if (key == (hu ? 0x35 : 0x27) && !mod) c = '0';
     else if (key >= 4 && key <= 29 && (mod == 0 || mod == 2)) {
         c = (mod ? 'A' : 'a') + key - 4;
         if (hu && c == 'z') c = 'y';
+        else if (hu && c == 'y') c = 'z';
     } else if (key == 0x37 && !mod) c = '.';
     else if (key == (hu ? 0x37 : 0x33) && mod == 2) c = ':';
     else if (key == (hu ? 0x23 : 0x38) && mod == (hu ? 2 : 0)) c = '/';
@@ -77,7 +79,7 @@ int main(void)
         run(&b, 2, 50);
         run(&b, 0, 50);
         run(&b, 1, 3500);
-        assert(!pressed && !pending && !strcmp(typed,"#https://www.portfolio.hu/arfolyam/BUS30/US30\n"));
+        assert(!pressed && !pending && !strcmp(typed,"#https://terminal.portfolio.hu/tozsde-arfolyamok/nas100\n"));
         printf("%s passed at %u ms\n", hu ? "HU" : "US", poll_ms);
     }
     // Lose the release of the final character. No Enter may follow.

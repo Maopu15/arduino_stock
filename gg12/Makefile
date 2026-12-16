@@ -10,12 +10,12 @@ SRC = $(D)/Source/GCC/startup_efm32gg12b.S $(D)/Source/system_efm32gg12b.c \
  $(addprefix $(P)/emlib/src/em_,cmu.c core.c emu.c gpio.c msc.c system.c timer.c) \
  $(addprefix $(U)/src/em_usb,d.c dch9.c dep.c dint.c hal.c timer.c)
 LDFLAGS = -T$(D)/Source/GCC/efm32gg12b.ld -Wl,--gc-sections --specs=nosys.specs --specs=nano.specs
-all: build/mnb-us30-us.hex build/mnb-us30-hu.hex
-build/mnb-us30-%.hex: main.c button.h usbconfig.h Makefile $(SRC)
+all: build/mnb-nas100-us.hex build/mnb-nas100-hu.hex
+build/mnb-nas100-%.hex: main.c button.h usbconfig.h Makefile $(SRC)
 	mkdir -p build
-	$(CC) $(CFLAGS) -DLAYOUT_$* main.c $(SRC) $(LDFLAGS) -o build/mnb-us30-$*.elf
-	arm-none-eabi-size build/mnb-us30-$*.elf
-	arm-none-eabi-objcopy -O ihex build/mnb-us30-$*.elf $@
+	$(CC) $(CFLAGS) -DLAYOUT_$* main.c $(SRC) $(LDFLAGS) -o build/mnb-nas100-$*.elf
+	arm-none-eabi-size build/mnb-nas100-$*.elf
+	arm-none-eabi-objcopy -O ihex build/mnb-nas100-$*.elf $@
 test:
 	mkdir -p build
 	cc -std=c11 -Wall -Wextra -Werror test.c -o build/test

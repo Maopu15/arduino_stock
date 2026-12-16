@@ -1,15 +1,15 @@
-# GG12 · MNB and Portfolio US 30
+# GG12 · MNB and Portfolio Terminál NAS100
 
 The Thunderboard GG12 (SLTB009A / BRD2207A) acts as a USB keyboard. No background software or Python is required. With MCU USB at the top, each button opens one page in the default Windows browser.
 
 | Button | Page |
 | --- | --- |
 | Right HU · BTN0 | [MNB latest official exchange rates](https://www.mnb.hu/arfolyamok) |
-| Left T · BTN1 | [Portfolio baha US 30 index](https://www.portfolio.hu/arfolyam/BUS30/US30) |
+| Left T · BTN1 | [Portfolio Terminál NAS100](https://terminal.portfolio.hu/tozsde-arfolyamok/nas100) |
 
 ## Flash and use
 
-1. Download [mnb-us30-hu.hex](firmware/mnb-us30-hu.hex) for the Hungarian QWERTZ layout. Use [mnb-us30-us.hex](firmware/mnb-us30-us.hex) only for US English. On GitHub choose **Download raw file**.
+1. Download [mnb-nas100-hu.hex](firmware/mnb-nas100-hu.hex) for the Hungarian QWERTZ layout. Use [mnb-nas100-us.hex](firmware/mnb-nas100-us.hex) only for US English. On GitHub choose **Download raw file**.
 2. With MCU USB unplugged, select DBG USB power, connect DBG USB and flash the HEX image with the onboard J-Link using Simplicity Commander. Disconnect DBG USB.
 3. Switch power to MCU USB. Plug the MCU USB data port into the PC and wait for Windows to detect the keyboard. Use the matching Windows input layout, turn Caps Lock off and release all modifier keys.
 4. Start on the unlocked Windows desktop with no sensitive application focused. Tap once and allow about two seconds before using the keyboard or switching windows. A held button launches only once. If a key repeats, unplug MCU USB immediately.
