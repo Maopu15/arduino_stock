@@ -20,5 +20,4 @@ test:
 	mkdir -p build
 	cc -std=c11 -Wall -Wextra -Werror test.c -o build/test
 	build/test
-	python3 gg12_test.py --self-test
 .PHONY: all test

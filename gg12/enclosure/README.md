@@ -1,48 +1,37 @@
-# GG12 two-button case · PLA edition
+# GG12 snap-fit enclosure
 
-![The closed case and a tray with a simplified board](preview.jpg)
+![Assembled case rendered in two PLA colors](preview.jpg)
 
-The **tray** holds a bare Thunderboard GG12 (SLTB009A / BRD2207A) by its long edges. The **lid** presses over the tray. Its two flexible tabs push the existing onboard switches. No extra switches, fasteners, magnets or loose plungers are needed. Both Micro-USB ports and the power selector remain accessible. The lid covers reset, LEDs and expansion pads. Remove it to reach those features.
+Print **both parts** for this revision. The wider tray contains the catch pockets for the new lid. The original board seat, switch centers, nominal 0.40 mm pusher gap and USB openings are unchanged. The two tabs still press the onboard switches directly.
 
-With the single MCU USB opening pointing away from you, **T** is on the left and **HU** is on the right. The letters mark the planned functions. This table describes the Notepad-only diagnostic firmware only.
+| Part | Geometry |
+| --- | --- |
+| Assembled case | 56 × 72 × 20.8 mm |
+| Tray | 6 mm floor, broad chamfered base and two side pockets |
+| Lid | Two integral latches with 0.30 mm nominal engagement per side |
+| Buttons | 11.6 × 14.8 mm each, 12.7 mm center spacing, 1.1 mm gap |
+| Face | Raised 1.6 mm above the surrounding recess, level with the outer rim |
+| Icons | 0.6 mm deep, 1.0–1.1 mm strokes |
 
-| Tab | Planned function | Current test behavior |
-|---|---|---|
-| T (left, BTN1) | Tesla | Types the Tesla URL without Enter |
-| HU (right, BTN0) | Hungarian stocks | Types wwwttt without Enter |
+## Bambu Lab A1 mini · PLA
 
-The PLA lid has 23.5 mm from each slot root to the pusher center, up from 18.75 mm. This reduces bending strain for the same travel. The rounded root openings are 1.9 mm across. Recessed letters are 0.4 mm deep with 0.8–1.0 mm strokes.
+1. Download the [3MF plate](GG12-A1-mini.3mf) using **Download raw file** and open it as geometry in Bambu Studio. Alternatively import [Tray.stl](Tray.stl) and [Lid.stl](Lid.stl) as individual objects in millimeters. The plate contains two models in print orientation. Choose your own printer and PLA settings.
+2. Keep the scale at 100%. The tray prints floor down. The lid prints **icons down and pushers up**. Leave the two flat key faces and the outer rim against the bed. The tray and lid may be printed separately for different colors.
+3. Start with standard PLA, a 0.4 mm nozzle, 0.20 mm layers, 3 walls, 4 top and bottom layers and no supports. Use **45% gyroid on the tray** for desk weight and **15–20% on the lid**. In Bambu Studio, use the Objects list to set infill for each part. If you prefer one setting for both, 45% gyroid was used for the test slice.
+4. Clean the plate. Check the first layer for the engraved symbols and separate key outlines. Keep brim and supports out of the slots. After cooling, clear any stray filament around the keys and side catches. Small adhesive rubber feet are optional if the case slides on a smooth desk.
 
-The board in the rendering is a simplified illustration. Case dimensions are **38.74 × 61.74 × 14.8 mm**.
+## Assembly
 
-## Print on a Bambu Lab A1 mini
+- Disconnect power. Fit the bare board component side up, with the MCU USB connector in the single opening and the debugger and power switch at the wide end. Both long edges should sit flat on the rails. Set power to MCU USB.
+- Align the openings. Press **on the fixed rim** over the two side catches until both engage. Check for an even seam and pull gently on the rim to confirm retention. If a latch binds, stop and check its pocket and ramp for stray material.
+- Press each icon gently until its switch clicks. Both keys should return freely. If either stays down, remove the lid before connecting power. Avoid flexing the buttons without a board underneath.
+- With MCU USB pointing away from you, the **left chart** opens Portfolio NAS100 and the **right dollar sign** opens MNB exchange rates. See the [firmware guide](../README.md).
+- To open, unplug the cables. Use a fingernail or thin plastic pick in the gap above the base under one slotted side tab. Ease the tab outward just enough to lift that side, then release the opposite tab. Keep tools away from the PCB. PLA can fatigue if bent too far.
 
-1. Open [GG12-A1-mini.3mf](GG12-A1-mini.3mf) as geometry in Bambu Studio and select your printer and filament. It contains two separate models in print orientation with no printer profile or G-code. Alternatively import [Tray.stl](Tray.stl) and [Lid.stl](Lid.stl) as individual objects in millimeters.
-2. Keep the tray floor and the outer lid face on the plate. The two small switch pushers should point up in the slicer. Keep scale at 100%. The lid and tray can be printed separately for different colors.
-3. Select standard PLA for both parts. Avoid brittle or fiber-filled blends for the moving tabs. Use a 0.4 mm nozzle, 0.20 mm layers, 3 walls, 4 top and bottom layers, and 15% infill. No supports intended. Check the first layer for separation along both U slots and the T and HU recesses. Clear stray filament before trying the tabs.
-4. If you already printed the previous tray, reuse it. Otherwise, print the tray first. Verify both connectors, underside clearance and the switch opening with the actual board before printing the lid.
+## Design and checks
 
-## Assemble and test
+The [STEP assembly](GG12.step) contains both solids in their installed positions. Run `python3 case.py` from this directory with CadQuery 2.7.0 and trimesh 5.2.5 to regenerate the STEP, STL and 3MF files. The generator checks a simplified board and switch model, pusher clearance, mesh integrity and the locations of contact at several insertion heights. The seated solids have zero modeled interference. Only the latch tips enter the tray wall during insertion.
 
-- With power disconnected, lower the bare board into the tray, component side up. Put the centered MCU USB connector in the single opening and the debug port and power switch in the wide opening. Both side edges should rest flat without rocking. Do not force the board or fit one with soldered headers.
-- Set power to MCU USB. Align the lid openings and press down evenly along the side walls. Four small friction ribs grip the tray. Pull up evenly at both ends to remove. Lightly sand the ribs if tight.
-- Each tab should give a distinct click and return freely. If a button stays pressed, remove the lid before connecting USB. Shorten that pusher slightly. If it does not reach, try a 0.2 mm shim on the pusher or decrease GAP in the model. Press over the letters and stop at the click. Avoid bending the tabs upwards or testing them without the board underneath. PLA can fatigue or deform if the switches stay preloaded.
-- Start in a blank Notepad window with the right HU button. Verify exactly wwwttt before testing the left T button. Follow the [firmware guide](../README.md) for flashing and keyboard layouts.
+The 30 × 53 mm board outline follows [UG371](https://www.silabs.com/documents/public/user-guides/ug371-sltb009a-user-guide.pdf). The switch model uses the [BRD2207A schematic](https://www.silabs.com/documents/public/schematic-files/BRD2207A-A02-schematic.pdf) and the original enclosure dimensions. The model assumes a 1.6 mm PCB, 2.5 mm switch height and a bare board without soldered headers. The lid covers the reset button and LEDs.
 
-## Dimensions and assumptions
-
-[Silicon Labs UG371, fig. 1.1](https://www.silabs.com/documents/public/user-guides/ug371-sltb009a-user-guide.pdf) gives a 30 × 53 mm PCB. Button positions were scaled from the top view. [BRD2207A A02 schematic](https://www.silabs.com/documents/public/schematic-files/BRD2207A-A02-schematic.pdf) identifies the PTS810 switches. The following dimensions need checking on the actual board.
-
-| Feature | Model value |
-|---|---|
-| BTN1 and BTN0 centers from left PCB edge | 9.9 and 20.4 mm |
-| Both centers from debug end of PCB | 18.75 mm |
-| PCB thickness and switch height above PCB | 1.6 and 2.5 mm assumed |
-| Clear space below PCB between rails | 4.8 mm |
-| Side clearance, each edge | 0.35 mm |
-| Nominal relaxed switch gap | 0.40 mm |
-| MCU cable opening | 16 × 8.4 mm |
-
-The printed parts have been checked as closed solid meshes against a simplified PCB and switch model. Physical fit, flex life, cable clearance and button feel have yet to be verified.
-
-[GG12.step](GG12.step) contains both assembled solids. To regenerate the print files, edit the dimensions at the top of [case.py](case.py) and run `python3 case.py` with CadQuery 2.7.0 and trimesh 5.2.5. The STEP assembly includes slight intentional overlap at the friction ribs.
+The previous case fit the board. The new plate was sliced in PrusaSlicer 2.9.2 at 0.20 mm without supports. Physical latch force, button feel and durability still need a printed test.
