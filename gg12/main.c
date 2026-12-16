@@ -40,31 +40,43 @@ static uint8_t idle_rate;
 static unsigned elapsed;
 static bool release_needed;
 
+static bool locked;
+static int completed(USB_Status_TypeDef status, uint32_t sent, uint32_t left);
+
 static bool send_key(uint8_t mod, uint8_t key)
 {
     if (USBD_EpIsBusy(EP)) return false;
     packet[0] = mod;
     packet[2] = key;
-    if (USBD_Write(EP, packet, 8, NULL) != USB_STATUS_OK) return false;
     elapsed = 0;
-    return true;
+    return USBD_Write(EP, packet, 8, completed) == USB_STATUS_OK;
 }
 
-static void frame(uint16_t number)
+static int completed(USB_Status_TypeDef status, uint32_t sent, uint32_t left)
 {
-    (void)number;
-    if (USBD_GetUsbState() != USBD_STATE_CONFIGURED) return;
+    if (!locked && USBD_GetUsbState() == USBD_STATE_CONFIGURED)
+        finish(&button, send_key, status == USB_STATUS_OK && sent == 8 && left == 0);
+    return USB_STATUS_OK;
+}
+
+// SysTick and USB have equal IRQ priority. Neither can preempt the other.
+void SysTick_Handler(void)
+{
+    if (locked || USBD_GetUsbState() != USBD_STATE_CONFIGURED) return;
     if (release_needed) {
-        release_needed = !send_key(0, 0);
-        return;
+        release_needed = false;
+        submit(&button, send_key, 0, 0);
     }
-    // Count timing gaps from completion of the previous IN transfer.
-    // Avoid squeezing the release interval if the host misses a poll.
-    if (USBD_EpIsBusy(EP)) return;
     unsigned pins = GPIO_PortInGet(gpioPortD);
     unsigned buttons = ((pins & (1u<<5)) ? 0 : 1) | ((pins & (1u<<8)) ? 0 : 2);
     tick(&button, buttons, HUNGARIAN, send_key);
-    if (idle_rate && ++elapsed >= 4u*idle_rate && !button.running) send_key(packet[0], packet[2]);
+    if (idle_rate && ++elapsed >= 4u*idle_rate && button.phase == IDLE && !button.next)
+        submit(&button, send_key, 0, 0);
+    if (button.phase == FAILED) {
+        locked = true;
+        USBD_Disconnect();
+        GPIO_PinOutClear(gpioPortA, 12); // Red LED0: reconnect required
+    }
 }
 
 static void state_change(USBD_State_TypeDef old, USBD_State_TypeDef next)
@@ -106,7 +118,7 @@ static int setup(const USB_Setup_TypeDef *s)
 }
 
 static const USBD_Callbacks_TypeDef callbacks = {
-    .setupCmd = setup, .usbStateChange = state_change, .sofInt = frame
+    .setupCmd = setup, .usbStateChange = state_change
 };
 static const USBD_Init_TypeDef init = {
     .deviceDescriptor = &device, .configDescriptor = config,
@@ -120,6 +132,9 @@ int main(void)
     CMU_ClockEnable(cmuClock_GPIO, true);
     GPIO_PinModeSet(gpioPortD, 5, gpioModeInputPull, 1);
     GPIO_PinModeSet(gpioPortD, 8, gpioModeInputPull, 1);
+    GPIO_PinModeSet(gpioPortA, 12, gpioModePushPull, 1);
     if (USBD_Init(&init) != USB_STATUS_OK) for (;;) {}
+    SysTick_Config(SystemCoreClockGet() / 1000);
+    NVIC_SetPriority(SysTick_IRQn, NVIC_GetPriority(USB_IRQn));
     for (;;) __WFI();
 }

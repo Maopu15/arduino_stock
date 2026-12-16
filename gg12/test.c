@@ -4,31 +4,22 @@
 #include <string.h>
 
 static bool hu, pressed;
-static unsigned count, attempts, now, last, last_key;
+static unsigned count, pending;
 static char typed[256];
 
 static bool capture(uint8_t mod, uint8_t key)
 {
-    if (++attempts % 5 == 0) return false; // Endpoint still busy.
+    assert(!pending);
+    pending = 5;
     if (!key) {
         assert(pressed && !mod);
-        assert(now - last >= 40);
-        last = now;
         pressed = false;
         return true;
     }
-    assert(!pressed);
-    if (count) {
-        unsigned gap = last_key == 0x15 && typed[count-1] == '[' ? 1700 : key == 0x28 ? 350 : 35;
-        assert(now - last >= gap);
-    }
-    last = now;
-    last_key = key;
+    assert(!pressed && (mod == 0 || mod == 2) && key != 0x28);
     pressed = true;
     char c = 0;
-    if (mod == 8 && key == 0x15) c = '[';
-    else if (!mod && key == 0x28) c = ']';
-    else if (key >= 4 && key <= 29 && (mod == 0 || mod == 2)) {
+    if (key >= 4 && key <= 29 && (mod == 0 || mod == 2)) {
         c = (mod ? 'A' : 'a') + key - 4;
         if (hu && c == 'z') c = 'y';
     } else if (key == 0x37 && !mod) c = '.';
@@ -42,7 +33,16 @@ static bool capture(uint8_t mod, uint8_t key)
 
 static void run(Button *b, unsigned input, int ms)
 {
-    while (ms--) { ++now; tick(b, input, hu, capture); }
+    while (ms--) {
+        if (pending && !--pending) finish(b, capture, true);
+        tick(b, input, hu, capture);
+    }
+}
+
+static bool reject(uint8_t mod, uint8_t key)
+{
+    (void)mod; (void)key;
+    return false;
 }
 
 int main(void)
@@ -51,27 +51,38 @@ int main(void)
         hu = layout;
         Button b = {0};
         count = 0;
-        run(&b, 1, 2000); // Held at boot.
+        run(&b, 1, 2000);
         run(&b, 0, 100);
         run(&b, 3, 80);
         run(&b, 0, 80);
         run(&b, 1, 8);
         run(&b, 0, 9);
         assert(!count);
-        run(&b, 2, 8500);
-        const char launch[] = "[https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla]";
-        assert(!pressed && !strcmp(typed, launch));
-        count = 0;
-        run(&b, 0, 80);
-        run(&b, 1, 100);
-        run(&b, 0, 100);
-        run(&b, 2, 5500); // Ignore a new press while typing.
-        assert(!pressed && !strcmp(typed, "https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla"));
+        run(&b, 1, 3000);
+        assert(!pressed && !pending && !strcmp(typed, "wwwttt"));
         count = 0;
         run(&b, 0, 100);
-        run(&b, 2, 50);
-        run(&b, 0, 8000);
-        assert(!pressed && !strcmp(typed, launch));
+        run(&b, 2, 100);
+        run(&b, 0, 100);
+        run(&b, 1, 1200);
+        assert(!pressed && !pending && !strcmp(typed,"https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla"));
         puts(hu ? "HU passed" : "US passed");
     }
+    for (unsigned phase = PRESS; phase <= RELEASE; phase++) {
+        Button b = {.phase=phase};
+        run(&b, 0, LIMIT_MS-1);
+        assert(b.phase==phase);
+        run(&b, 0, 1);
+        assert(b.phase==FAILED);
+        finish(&b, capture, true);
+        run(&b, 2, 2000);
+        assert(b.phase==FAILED && !pending);
+    }
+    Button b = {.phase=PRESS};
+    finish(&b, reject, true);
+    assert(b.phase==FAILED);
+    b.phase=PRESS;
+    finish(&b, capture, false);
+    assert(b.phase==FAILED && !pending);
+    puts("Lost completion, failed transfer and rejected key release passed");
 }
