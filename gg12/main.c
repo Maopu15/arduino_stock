@@ -158,5 +158,5 @@ int main(void)
     }
     SysTick_Config(SystemCoreClockGet() / 1000);
     NVIC_SetPriority(SysTick_IRQn, NVIC_GetPriority(USB_IRQn));
-    for (;;) {} // Stay in EM0 during this diagnostic.
+    for (;;) {} // Stay in EM0 as in the tested diagnostic.
 }

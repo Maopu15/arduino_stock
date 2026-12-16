@@ -4,7 +4,7 @@
 #include <string.h>
 
 static bool hu, pressed;
-static unsigned count, pending, poll_ms;
+static unsigned count, pending, poll_ms, now, released;
 static char typed[256];
 
 static bool capture(uint8_t mod, uint8_t key)
@@ -16,10 +16,17 @@ static bool capture(uint8_t mod, uint8_t key)
         pressed = false;
         return true;
     }
-    assert(!pressed && (mod == 0 || mod == 2) && key != 0x28);
+    assert(!pressed);
     pressed = true;
     char c = 0;
-    if (key >= 4 && key <= 29 && (mod == 0 || mod == 2)) {
+    if (count == 1) assert(now - released >= RUN_WAIT_MS - 1);
+    if (key == 0x15 && mod == 8) c = '#'; // Win+R
+    else if (key == 0x28 && !mod) {
+        assert(now - released >= ENTER_WAIT_MS - 1);
+        c = '\n';
+    } else if (key == 0x20 && !mod) c = '3';
+    else if (key == (hu ? 0x35 : 0x27) && !mod) c = '0';
+    else if (key >= 4 && key <= 29 && (mod == 0 || mod == 2)) {
         c = (mod ? 'A' : 'a') + key - 4;
         if (hu && c == 'z') c = 'y';
     } else if (key == 0x37 && !mod) c = '.';
@@ -34,7 +41,11 @@ static bool capture(uint8_t mod, uint8_t key)
 static void run(Button *b, unsigned input, int ms)
 {
     while (ms--) {
-        if (pending && !--pending) finish(b, true);
+        ++now;
+        if (pending && !--pending) {
+            if (!pressed) released = now;
+            finish(b, true);
+        }
         tick(b, input, hu, capture);
     }
 }
@@ -60,15 +71,29 @@ int main(void)
         run(&b, 0, 9);
         assert(!count);
         run(&b, 1, 3000);
-        assert(!pressed && !pending && !strcmp(typed, "wwwttt"));
+        assert(!pressed && !pending && !strcmp(typed, "#https://www.mnb.hu/arfolyamok\n"));
         count = 0;
         run(&b, 0, 100);
         run(&b, 2, 50);
         run(&b, 0, 50);
-        run(&b, 1, 2000);
-        assert(!pressed && !pending && !strcmp(typed,"https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla"));
+        run(&b, 1, 3500);
+        assert(!pressed && !pending && !strcmp(typed,"#https://www.portfolio.hu/arfolyam/BUS30/US30\n"));
         printf("%s passed at %u ms\n", hu ? "HU" : "US", poll_ms);
     }
+    // Lose the release of the final character. No Enter may follow.
+    Button stalled = {0};
+    count = 0;
+    poll_ms = 8;
+    run(&stalled, 0, 50);
+    run(&stalled, 1, 50);
+    for (int i = 0; i < 2500; ++i) {
+        if (stalled.phase == RELEASE && stalled.next && !*stalled.next) break;
+        run(&stalled, 0, 1);
+    }
+    assert(pending && !strcmp(typed, "#https://www.mnb.hu/arfolyamok"));
+    pending = 0;
+    run(&stalled, 0, 2000);
+    assert(stalled.fault == RELEASE_TIMEOUT && !strchr(typed, '\n'));
     for (unsigned phase = PRESS; phase <= RELEASE; phase++) {
         Button b = {.phase=phase};
         run(&b, 0, LIMIT_MS-1);

@@ -2,7 +2,7 @@
 
 ## Thunderboard GG12
 
-[GG12 firmware, HEX downloads and bench test](gg12/README.md) for SLTB009A. Use BTN1 to check the URL in Notepad before trying BTN0.
+[GG12 firmware and flashing instructions](gg12/README.md) for SLTB009A. The right HU button opens the MNB exchange rates and the left T button opens Portfolio US 30 in the default Windows browser.
 
 ## Nano Matter
 

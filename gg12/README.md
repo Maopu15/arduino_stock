@@ -1,22 +1,26 @@
-# GG12 keyboard diagnostic
+# GG12 · MNB and Portfolio US 30
 
-For the SLTB009A / BRD2207A Thunderboard. Both buttons type plain text into the focused window. This branch sends neither Win+R nor Enter. The tester also works with the previous text-only firmware that typed `wwwttt` on the right.
+The Thunderboard GG12 (SLTB009A / BRD2207A) acts as a USB keyboard. No background software or Python is required. With MCU USB at the top, each button opens one page in the default Windows browser.
 
-**If a key repeats, unplug MCU USB immediately.** If Shift seems stuck after you unplug, tap and release Shift on the normal keyboard.
+| Button | Page |
+| --- | --- |
+| Right HU · BTN0 | [MNB latest official exchange rates](https://www.mnb.hu/arfolyamok) |
+| Left T · BTN1 | [Portfolio baha US 30 index](https://www.portfolio.hu/arfolyam/BUS30/US30) |
 
-## Run on Windows
+## Flash and use
 
-1. For the new firmware, disconnect MCU USB, select DBG USB power, and connect only DBG USB. Flash [Hungarian QWERTZ](firmware/stock-hu.hex) or [US](firmware/stock-us.hex) with the onboard J-Link using Simplicity Commander. Match the Windows keyboard layout, regardless of the HU button label. Disconnect DBG USB.
-2. With Python 3 and Tkinter available, save [gg12_test.py](gg12_test.py) using GitHub’s **Download raw file** button. In that folder run `py gg12_test.py` or `python gg12_test.py`. No pip packages are needed. An empty Notepad document also works for a text-only check.
-3. Turn Caps Lock off. Set power to MCU USB, plug the MCU USB data port directly into the PC and wait for Windows to detect the keyboard. Orient the board with that port at the top.
-4. Click **Right HU** in the tester. Tap the physical **right button (BTN0)** once within 15 seconds. Wait for the result. Expect `wwwttt` with six presses and six releases.
-5. Only after a pass, click **Left T** and tap the physical **left button (BTN1)** once. Expect `https://www.portfolio.hu/arfolyam/TSLA.CUS/Tesla` with 48 presses and 48 releases. No page should open.
+1. Download [mnb-us30-hu.hex](firmware/mnb-us30-hu.hex) for the Hungarian QWERTZ layout. Use [mnb-us30-us.hex](firmware/mnb-us30-us.hex) only for US English. On GitHub choose **Download raw file**.
+2. With MCU USB unplugged, select DBG USB power, connect DBG USB and flash the HEX image with the onboard J-Link using Simplicity Commander. Disconnect DBG USB.
+3. Switch power to MCU USB. Plug the MCU USB data port into the PC and wait for Windows to detect the keyboard. Use the matching Windows input layout, turn Caps Lock off and release all modifier keys.
+4. Start on the unlocked Windows desktop with no sensitive application focused. Tap once and allow about two seconds before using the keyboard or switching windows. A held button launches only once. If a key repeats, unplug MCU USB immediately.
 
-If the test fails, stop and use **Copy result**. Include LED0 color, which firmware you used and whether Windows played a USB disconnect sound. After a fault the firmware requests a USB disconnect and requires a power cycle.
+The device presses Win+R, waits one second for Run, types the HTTPS address, waits 100 ms and presses Enter. It sends a release report for every key. A transfer fault aborts the sequence. The device cannot tell which window has focus. If Run is disabled or too slow to open, the URL and Enter can go to the active application. Verify Win+R works on the PC before testing.
 
-The tester compares text and key events from any keyboard while its test panel has focus and a test is armed. Leave your regular keyboard alone during the test. It stops on focus loss, a repeated key-down, excessive input, or one second of inactivity after input begins. Shift is tracked separately. Times measure delivery to the application. Windows can synthesize releases on disconnect, so a balanced count alone cannot prove USB delivery. The script has no global hooks, file logging or network access. Only **Copy result** writes to the clipboard.
+## Optional text-only diagnostics
 
-## LED0 on the new firmware
+The original [stock-hu.hex](firmware/stock-hu.hex) and [stock-us.hex](firmware/stock-us.hex) remain available for use with [gg12_test.py](gg12_test.py). These are the earlier text-only images from the [diagnostic build](https://github.com/Maopu15/arduino_stock/tree/9a9aa6848923eb2b3fe28758f04b37b013152c8e/gg12). The tester expects wwwttt and the Tesla URL. Use it only with those diagnostic images.
+
+## LED0 fault codes
 
 | Color | Meaning |
 | --- | --- |
@@ -28,11 +32,11 @@ The tester compares text and key events from any keyboard while its test panel h
 
 The previous build used red for all transfer faults. No LED signal is conclusive if power drops or the CPU stops running.
 
-## What changed
+## USB implementation
 
 The [SLTB009A keyboard demo in a Gecko SDK mirror](https://github.com/tomyqg/gecko_sdk_suite/tree/095c36313756a5954964785851d576bd81f35c02/v2.6/app/mcu_example/SLTB009A_EFM32GG12/usbdhidkbd) advances a character on each physical press. This build follows its regulator initialization, external CPU crystal and 64-byte interrupt endpoint. The CPU runs from the 50 MHz crystal using the [board tuning value](https://github.com/SiliconLabs/gecko_sdk/blob/59d2160fe448b13730a91c0f019a8b4c53c43eb2/hardware/kit/SLTB009A_EFM32GG12/config/bspconfig.h). USB still uses the recovered 48 MHz USHFRCO, also used in [TinyUSB’s SLTB009A board support](https://github.com/hathach/tinyusb/blob/0.19.0/hw/bsp/sltb009a/sltb009a.c).
 
-Each button sends a sequence of eight-byte keyboard reports, with an 8 ms requested poll interval. A successful key-down completion marks a release due. The next 1 ms timer tick submits the all-zero report outside the USB callback. The next character waits for that release to complete. The CPU stays awake during this diagnostic. See [UG371](https://www.silabs.com/documents/public/user-guides/ug371-sltb009a-user-guide.pdf), sections 3.2–3.4 and 3.8.
+Each button sends a sequence of eight-byte keyboard reports, with an 8 ms requested poll interval. A successful key-down completion marks a release due. The next 1 ms timer tick submits the all-zero report outside the USB callback. The next character waits for that release to complete. The CPU stays awake as in the passing keyboard diagnostic. See [UG371](https://www.silabs.com/documents/public/user-guides/ug371-sltb009a-user-guide.pdf), sections 3.2–3.4 and 3.8.
 
 ## Build and verification
 
@@ -44,6 +48,6 @@ python3 fetch.py
 make -j2
 ```
 
-The tests cover both layouts, held buttons, bounce, simultaneous presses, repeated characters, simulated transfer times of 1, 8 and 16 ms, missing completions, refused releases and errors. The tester’s own checks can run separately with `py gg12_test.py --self-test`. The builds go to build/. The fetch script checks Git blob hashes against a pinned [Gecko SDK](https://github.com/SiliconLabs/gecko_sdk/tree/59d2160fe448b13730a91c0f019a8b4c53c43eb2) revision. Silicon Labs has deprecated this USB stack. The linker warns about unused bare-metal system calls and the SDK linker's RWX segment. The prototype VID/PID is for bench testing only. Use assigned identifiers for distribution.
+The tests check Win+R, both complete URLs, Enter, the delays and cancellation if the final character release fails. They cover both layouts, held buttons, bounce, simultaneous presses, repeated characters, simulated transfer times of 1, 8 and 16 ms, missing completions, refused releases and errors. The tester’s own checks can run separately with `py gg12_test.py --self-test`. The builds go to build/. The fetch script checks Git blob hashes against a pinned [Gecko SDK](https://github.com/SiliconLabs/gecko_sdk/tree/59d2160fe448b13730a91c0f019a8b4c53c43eb2) revision. Silicon Labs has deprecated this USB stack. The linker warns about unused bare-metal system calls and the SDK linker's RWX segment. The prototype VID/PID is for bench testing only. Use assigned identifiers for distribution.
 
-The images have been cross-compiled and the logic tested on a host. Physical confirmation on the GG12 and Windows is still needed.
+The Hungarian text-only diagnostic passed on a physical board. The browser builds were cross-compiled and tested in simulation. The two browser launches still need physical verification.
