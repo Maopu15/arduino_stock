@@ -14,7 +14,7 @@ With the MCU USB cable pointing away from you, the buttons work as follows.
 ## Files
 
 - **Firmware** · Choose the active Windows input layout, [Hungarian QWERTZ](gg12/firmware/mnb-nas100-hu.hex) or [US English](gg12/firmware/mnb-nas100-us.hex). Use **Download raw file** on GitHub.
-- **Enclosure** · [A1 mini plate](gg12/enclosure/GG12-A1-mini.3mf) · [Tray STL](gg12/enclosure/Tray.stl) · [Lid STL](gg12/enclosure/Lid.stl) · [STEP assembly](gg12/enclosure/GG12.step)
+- **V3 enclosure** · [Small latch test](gg12/enclosure/Latch-test.3mf) · [A1 mini plate with all five parts](gg12/enclosure/GG12-A1-mini.3mf) · [Exploded view](gg12/enclosure/assembly.jpg) · [STEP assembly](gg12/enclosure/GG12.step)
 - **Guides** · [Flash and test the board](gg12/README.md) · [Print and assemble the case](gg12/enclosure/README.md)
 
 The keyboard sends Win+R, the page address and Enter. Test first on an unlocked desktop, with Caps Lock off and the correct input layout. Keep the Windows Run dialog in focus until the browser opens.

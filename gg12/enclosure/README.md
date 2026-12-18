@@ -1,37 +1,47 @@
-# GG12 snap-fit enclosure
+# GG12 V3 · Face-up lid and locking side clips
 
-![Assembled case rendered in two PLA colors](preview.jpg)
+![Assembled case with two raised keys](preview.jpg)
 
-Print **both parts** for this revision. The wider tray contains the catch pockets for the new lid. The original board seat, switch centers, nominal 0.40 mm pusher gap and USB openings are unchanged. The two tabs still press the onboard switches directly.
+V3 prints the lid and both icons **face-up**. The smooth faceplate hides the springs, and the two keycaps stay captive underneath it. The tray has two flexible clips with windows. Each lid tab slides past a ramp and seats under a flat shoulder with 0.9 mm nominal overlap. The earlier sloped catches had only 0.3 mm of overlap and released too easily.
 
-| Part | Geometry |
-| --- | --- |
-| Assembled case | 56 × 72 × 20.8 mm |
-| Tray | 6 mm floor, broad chamfered base and two side pockets |
-| Lid | Two integral latches with 0.30 mm nominal engagement per side |
-| Buttons | 11.6 × 14.8 mm each, 12.7 mm center spacing, 1.1 mm gap |
-| Face | Raised 1.6 mm above the surrounding recess, level with the outer rim |
-| Icons | 0.6 mm deep, 1.0–1.1 mm strokes |
+**Print a matching V3 set.** The V2 tray and lid are incompatible with this design. No glue, screws, magnets or firmware changes are needed. Colors in the render are optional.
 
-## Bambu Lab A1 mini · PLA
+## Check the latch first
 
-1. Download the [3MF plate](GG12-A1-mini.3mf) using **Download raw file** and open it as geometry in Bambu Studio. Alternatively import [Tray.stl](Tray.stl) and [Lid.stl](Lid.stl) as individual objects in millimeters. The plate contains two models in print orientation. Choose your own printer and PLA settings.
-2. Keep the scale at 100%. The tray prints floor down. The lid prints **icons down and pushers up**. Leave the two flat key faces and the outer rim against the bed. The tray and lid may be printed separately for different colors.
-3. Start with standard PLA, a 0.4 mm nozzle, 0.20 mm layers, 3 walls, 4 top and bottom layers and no supports. Use **45% gyroid on the tray** for desk weight and **15–20% on the lid**. In Bambu Studio, use the Objects list to set infill for each part. If you prefer one setting for both, 45% gyroid was used for the test slice.
-4. Clean the plate. Check the first layer for the engraved symbols and separate key outlines. Keep brim and supports out of the slots. After cooling, clear any stray filament around the keys and side catches. Small adhesive rubber feet are optional if the case slides on a smooth desk.
+[Latch-test.3mf](Latch-test.3mf) contains a short section of both clips and a matching bar with the actual lid tabs. Print this small pair at 100% in the same PLA and printer settings you intend to use. It also lets you test the surface finish. The fit sample omits the key holes and most of the base.
+
+1. Clear any threads from the rectangular windows. Lay the sample flat. Keep the rounded side of the bar up and its tabs at the bottom.
+2. Center the bar between the clips. Press straight down near both ends. Each clip should flex out and return with the tab **visible in the window under the solid crossbar**. Check both sides even if you hear a click.
+3. Lift the bar gently over the desk. The base should stay attached. To release it, ease one clip outward with a fingernail or plastic pick while lifting that edge, then free the other side. Only about 1 mm of outward motion is needed.
+4. Stop if a clip turns white, the bar binds or it still comes off with a light pull. Inspect the window roofs for sag and the bar's lower edge for first-layer flare before printing the full case. Keep the slot edges clear and the flat retaining shoulders intact.
+
+## A1 mini print settings
+
+Open [GG12-A1-mini.3mf](GG12-A1-mini.3mf) as geometry in Bambu Studio and select your printer and PLA. The plate has five independent objects, with no machine profile or G-code. Use **Download raw file** on GitHub. All STL files use millimeters.
+
+| Object | Print orientation | Suggested infill |
+| --- | --- | --- |
+| [Tray](Tray.stl) | Wide foot down, clips up | 45% gyroid for weight |
+| [Carrier](Carrier.stl) | Flat side down, two pushers and six stops up | 20% |
+| [Lid](Lid.stl) | Rounded face up, side tabs on the plate | 20% |
+| [Chart](Chart.stl) and [Dollar](Dollar.stl) | Both engraved icons up | 20% |
+
+- Keep the supplied orientations. Use regular PLA, a 0.4 mm nozzle, 0.20 mm layers, 3 walls, 5 top layers, 4 bottom layers and no supports. Keep Fuzzy Skin off. Do not resize individual parts.
+- For a smoother visible surface, choose **Monotonic line** for the top surface. Try **Ironing → Topmost surface** on the test bar first. Start with 30 mm/s, 10% flow and 0.15 mm line spacing. Check for ridges or gaps before using the same settings on the lid. Ironing the small keys is optional. Leave the clips and carrier un-ironed.
+- Check the first layer for separation between parts and around the spring slots. Let parts cool before removal. Clear the side windows and the key openings. The latch windows have a short bridge.
 
 ## Assembly
 
-- Disconnect power. Fit the bare board component side up, with the MCU USB connector in the single opening and the debugger and power switch at the wide end. Both long edges should sit flat on the rails. Set power to MCU USB.
-- Align the openings. Press **on the fixed rim** over the two side catches until both engage. Check for an even seam and pull gently on the rim to confirm retention. If a latch binds, stop and check its pocket and ramp for stray material.
-- Press each icon gently until its switch clicks. Both keys should return freely. If either stays down, remove the lid before connecting power. Avoid flexing the buttons without a board underneath.
-- With MCU USB pointing away from you, the **left chart** opens Portfolio NAS100 and the **right dollar sign** opens MNB exchange rates. See the [firmware guide](../README.md).
-- To open, unplug the cables. Use a fingernail or thin plastic pick in the gap above the base under one slotted side tab. Ease the tab outward just enough to lift that side, then release the opposite tab. Keep tools away from the PCB. PLA can fatigue if bent too far.
+<img src="assembly.jpg" alt="Exploded view from bottom to top showing the tray, GG12 board, carrier, two keys and lid" width="420">
 
-## Design and checks
+1. Disconnect power. Point the single MCU USB opening away from you. Seat the bare board component side up, with debug USB and the power selector toward you. Set power to MCU USB.
+2. Flip the printed carrier over. Its stops and two small pushers face **down**. Put the paddles over the switches, with their long flexible arms extending toward MCU USB. The outer frame should rest flat on the tray ledges.
+3. Center the keycaps on the paddles with the icons up. The chart goes on the left for NAS100 and the dollar sign on the right for MNB. Lower the lid over the keys with the rounded face up. The key flanges stay below the lid.
+4. Guide both keys through the openings before engaging the clips. Press the lid edges beside the clips. Verify both tabs through the windows and check the seam all around. Each key should click and spring back independently. If a key sticks, remove the lid and check alignment before connecting USB.
+5. For removal, unplug both cables. Ease the clips outward in turn as for the test bar. Keep hold of the loose keys when lifting the lid.
 
-The [STEP assembly](GG12.step) contains both solids in their installed positions. Run `python3 case.py` from this directory with CadQuery 2.7.0 and trimesh 5.2.5 to regenerate the STEP, STL and 3MF files. The generator checks a simplified board and switch model, pusher clearance, mesh integrity and the locations of contact at several insertion heights. The seated solids have zero modeled interference. Only the latch tips enter the tray wall during insertion.
+## Geometry and verification
 
-The 30 × 53 mm board outline follows [UG371](https://www.silabs.com/documents/public/user-guides/ug371-sltb009a-user-guide.pdf). The switch model uses the [BRD2207A schematic](https://www.silabs.com/documents/public/schematic-files/BRD2207A-A02-schematic.pdf) and the original enclosure dimensions. The model assumes a 1.6 mm PCB, 2.5 mm switch height and a bare board without soldered headers. The lid covers the reset button and LEDs.
+The assembled case measures 56 × 72 × 25.4 mm including the keys. The key faces stand 1.8 mm above the lid. The PCB seat, switch centers, nominal 0.40 mm pusher gap and port widths carry over from V2. The board in the exploded view is illustrative. The design is for a bare SLTB009A / BRD2207A without soldered headers.
 
-The previous case fit the board. The new plate was sliced in PrusaSlicer 2.9.2 at 0.20 mm without supports. Physical latch force, button feel and durability still need a printed test.
+[GG12.step](GG12.step) contains all five assembled solids. Run [case.py](case.py) from this directory with CadQuery 2.7.0 and trimesh 5.2.5 to regenerate the files. It checks mesh integrity, clearance against a simplified board, key travel in the lid and contact at both latches during insertion. Both plates were sliced without supports in PrusaSlicer 2.9.2. Those checks do not measure printed retention force, surface finish or PLA fatigue. Test the sample on your printer before committing to the full build.
